@@ -1,0 +1,46 @@
+---
+# Exercises the zabbix_agent role without changing the machine it runs on.
+# test_playbooks.py runs this file and supplies "step", "facts" and "out_dir".
+- name: Exercise the zabbix_agent role
+  hosts: all
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../roles/zabbix_agent/defaults/main.yml
+    - ../roles/zabbix_agent/vars/main.yml
+  tasks:
+    - name: Pretend to be another operating system
+      ansible.builtin.set_fact:
+        cacheable: true
+        ansible_distribution: "{{ facts.distribution }}"
+        ansible_distribution_version: "{{ facts.version }}"
+        ansible_distribution_major_version: "{{ facts.version }}"
+        ansible_distribution_release: "{{ facts.release | default('') }}"
+        ansible_os_family: "{{ facts.family }}"
+        ansible_architecture: "{{ facts.arch }}"
+        ansible_service_mgr: systemd
+      when: facts is defined
+
+    - name: Run one task file of the role
+      ansible.builtin.include_role:
+        name: zabbix_agent
+        tasks_from: "{{ step }}"
+      when: step in ['validate', 'supported_os', 'uninstall']
+
+    - name: Render the agent configuration
+      ansible.builtin.template:
+        src: ../roles/zabbix_agent/templates/zabbix_agentd.conf.j2
+        dest: "{{ out_dir }}/zabbix_agentd.conf"
+        mode: "0600"
+      when: step == 'render'
+
+    - name: Record the computed values
+      ansible.builtin.copy:
+        content: "{{ computed | to_json }}"
+        dest: "{{ out_dir }}/computed.json"
+        mode: "0600"
+      vars:
+        computed:
+          firewall: "{{ __zabbix_agent_firewall }}"
+          uri: "{{ __zabbix_agent_yum_baseurl if facts.family == 'RedHat' else __zabbix_agent_apt_uri }}"
+      when: step == 'compute'
