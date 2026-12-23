@@ -1,0 +1,20 @@
+---
+# The Zabbix server or proxy that talks to the agents.
+zabbix_agent_server:
+  - 198.51.100.10
+
+# The Zabbix frontend. The API lives under this URL.
+zabbix_host_api_url: https://zabbix.example.com
+
+# Set this when a proxy monitors the hosts. The name must already exist in Zabbix.
+# zabbix_host_proxy: proxy01.example.com
+
+# These lists are the full wanted state. Groups and templates must already exist.
+zabbix_host_groups:
+  - Linux servers
+zabbix_host_templates:
+  - Linux by Zabbix agent
+zabbix_host_macros:
+  - macro: "{$OWNER}"
+    value: platform-team@example.com
+    description: Who to contact about this host

@@ -1,0 +1,15 @@
+# Real inventories hold host names and secrets. Only the example is tracked.
+/inventory/*
+!/inventory/example/
+
+# Vault password files
+.vault_pass*
+*.vault-password
+
+# Local tooling
+/.ansible/
+/collections/
+/.venv/
+__pycache__/
+*.log
+*.retry

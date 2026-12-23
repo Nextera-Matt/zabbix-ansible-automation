@@ -1,0 +1,11 @@
+---
+# Copy to vault.yml, fill in, then run: ansible-vault encrypt <path>/vault.yml
+#
+# API token of a Zabbix user that can read the groups and templates you use and
+# write to the host groups. Leave it out to use the ZABBIX_API_TOKEN environment variable.
+zabbix_host_api_token: replace-me
+
+# Optional. Encrypts agent traffic. Generate a key with: openssl rand -hex 32
+# Use a different key per host by moving these two lines to host_vars.
+# zabbix_agent_psk_identity: example-psk-001
+# zabbix_agent_psk: replace-me-with-64-hex-digits
