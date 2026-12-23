@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install tools
+        run: pip install "ansible-core==2.22.*" "ansible-lint==26.11.*"
+      - name: Install collections
+        run: ansible-galaxy collection install -r requirements.yml
+      - name: Lint
+        run: ansible-lint
+      - name: Syntax check
+        run: |
+          for playbook in playbooks/*.yml; do
+            ansible-playbook -i inventory/example --syntax-check "$playbook"
+          done
+      - name: Test
+        run: python3 tests/test_playbooks.py
