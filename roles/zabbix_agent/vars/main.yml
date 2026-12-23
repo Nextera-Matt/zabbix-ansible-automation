@@ -1,0 +1,37 @@
+---
+# Releases that are in vendor support and have agent packages on repo.zabbix.com.
+__zabbix_agent_supported:
+  AlmaLinux: ["8", "9", "10"]
+  CentOS: ["9", "10"]
+  OracleLinux: ["8", "9", "10"]
+  RedHat: ["8", "9", "10"]
+  Rocky: ["8", "9", "10"]
+  Debian: ["12", "13"]
+  Ubuntu: ["22", "24", "26"]
+
+# The repository layout changed after 7.0.
+__zabbix_agent_repo_base: >-
+  https://repo.zabbix.com/zabbix/{{ zabbix_agent_version }}{{ '' if zabbix_agent_version == '7.0' else '/stable' }}
+
+__zabbix_agent_yum_baseurl: >-
+  {{ __zabbix_agent_repo_base }}/rhel/{{ ansible_facts['distribution_major_version'] }}/$basearch/
+
+# In 7.0 the arm64 packages for Debian and Ubuntu are in a separate tree.
+__zabbix_agent_apt_uri: >-
+  {{ __zabbix_agent_repo_base }}/{{ ansible_facts['distribution'] | lower
+  }}{{ '-arm64' if zabbix_agent_version == '7.0' and ansible_facts['architecture'] == 'aarch64' else '' }}
+
+__zabbix_agent_apt_arch: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts['architecture']] }}"
+
+__zabbix_agent_psk_file: /etc/zabbix/zabbix_agentd.psk
+
+__zabbix_agent_ipv4_regex: '\A((25[0-5]|2[0-4]\d|1?\d?\d)(\.(?!/|\Z)|(?=/|\Z))){4}(/([1-9]|[12]\d|3[0-2]))?\Z'
+__zabbix_agent_ipv6_regex: '\A(?=[^/]*:[^/]*:)[0-9A-Fa-f:]{2,39}(/([1-9]|[1-9]\d|1[01]\d|12[0-8]))?\Z'
+
+# Which firewall manager is running, from the probes in tasks/firewall.yml.
+# "none" covers no firewall, one this role does not manage, and two active at once.
+__zabbix_agent_firewalld_active: "{{ (__zabbix_agent_firewalld_probe.stdout | default('')) is search('^running') }}"
+__zabbix_agent_ufw_active: "{{ (__zabbix_agent_ufw_probe.stdout | default('')) is search('^Status: active') }}"
+__zabbix_agent_firewall: >-
+  {{ 'none' if (__zabbix_agent_firewalld_active | bool) == (__zabbix_agent_ufw_active | bool)
+  else ('firewalld' if (__zabbix_agent_firewalld_active | bool) else 'ufw') }}

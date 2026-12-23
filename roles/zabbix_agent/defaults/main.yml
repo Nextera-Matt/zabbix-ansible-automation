@@ -1,0 +1,38 @@
+---
+# Zabbix release series to install: "7.0" or "8.0" (both LTS).
+# An agent must not be newer than the server or proxy it reports to.
+zabbix_agent_version: "7.0"
+
+# "present" leaves an installed agent at its current version. "latest" upgrades it.
+zabbix_agent_package_state: present
+
+# Set to false when the hosts already have a Zabbix repository, such as an internal mirror.
+zabbix_agent_manage_repo: true
+
+# Addresses, CIDR ranges or DNS names of the Zabbix servers or proxies allowed to query the agent. Required.
+zabbix_agent_server: []
+
+# Where the agent sends active checks. CIDR ranges are skipped, because it needs a real address.
+# An empty list turns active checks off.
+zabbix_agent_server_active: "{{ zabbix_agent_server | reject('search', '/') }}"
+
+# Must match the host name in Zabbix.
+zabbix_agent_hostname: "{{ inventory_hostname }}"
+
+zabbix_agent_listen_port: 10050
+
+# Pre-shared key encryption. Set both or neither. Keep the key in a vault.
+zabbix_agent_psk_identity: ""
+zabbix_agent_psk: ""
+
+# Set to false to leave the firewall alone.
+zabbix_agent_manage_firewall: true
+
+# IP addresses or CIDR ranges allowed to reach the agent port.
+zabbix_agent_firewall_sources: "{{ zabbix_agent_server }}"
+
+# firewalld zone for the rule. Empty means the default zone.
+zabbix_agent_firewalld_zone: ""
+
+# uninstall.yml refuses to run unless this is true.
+zabbix_agent_uninstall_confirm: false

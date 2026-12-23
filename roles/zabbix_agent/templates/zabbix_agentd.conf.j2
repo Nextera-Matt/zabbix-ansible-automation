@@ -1,0 +1,22 @@
+{{ ansible_managed | comment }}
+# Put local settings and UserParameter lines in /etc/zabbix/zabbix_agentd.d/*.conf.
+
+PidFile=/run/zabbix/zabbix_agentd.pid
+LogFile=/var/log/zabbix/zabbix_agentd.log
+LogFileSize=0
+
+Hostname={{ zabbix_agent_hostname }}
+Server={{ zabbix_agent_server | join(',') }}
+{% if zabbix_agent_server_active | length > 0 %}
+ServerActive={{ zabbix_agent_server_active | join(',') }}
+{% endif %}
+ListenPort={{ zabbix_agent_listen_port }}
+{% if zabbix_agent_psk | length > 0 %}
+
+TLSConnect=psk
+TLSAccept=psk
+TLSPSKIdentity={{ zabbix_agent_psk_identity }}
+TLSPSKFile={{ __zabbix_agent_psk_file }}
+{% endif %}
+
+Include=/etc/zabbix/zabbix_agentd.d/*.conf

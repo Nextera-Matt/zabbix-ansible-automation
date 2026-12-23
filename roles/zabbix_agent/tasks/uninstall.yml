@@ -1,0 +1,18 @@
+---
+- name: Require confirmation
+  ansible.builtin.assert:
+    that: zabbix_agent_uninstall_confirm | bool
+    fail_msg: To remove the agent package, add -e zabbix_agent_uninstall_confirm=true
+    quiet: true
+  when: not ansible_check_mode
+
+- name: Remove the agent package
+  ansible.builtin.package:
+    name: zabbix-agent
+    state: absent
+
+- name: List what is left behind
+  ansible.builtin.debug:
+    msg: >-
+      Only the zabbix-agent package is removed. Files under /etc/zabbix (including any pre-shared key),
+      the Zabbix repository and the firewall rule are still there.

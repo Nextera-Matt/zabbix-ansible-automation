@@ -1,0 +1,40 @@
+---
+- name: Check the agent settings
+  ansible.builtin.assert:
+    that:
+      - zabbix_agent_server | length > 0
+      - zabbix_agent_server | reject('regex', '\A[0-9A-Za-z.:/_-]+\Z') | length == 0
+      - zabbix_agent_server_active | reject('regex', '\A[0-9A-Za-z.:;\[\]_-]+\Z') | length == 0
+      - zabbix_agent_hostname is regex('\A[0-9A-Za-z._ -]{1,128}\Z')
+      - zabbix_agent_listen_port | int >= 1024
+      - zabbix_agent_listen_port | int <= 32767
+    fail_msg: >-
+      Set zabbix_agent_server to a list of at least one address. Check the server lists and
+      zabbix_agent_hostname for unexpected characters. The port must be 1024 to 32767.
+    quiet: true
+
+- name: Check the pre-shared key settings
+  ansible.builtin.assert:
+    that:
+      - zabbix_agent_psk is regex('\A([0-9A-Fa-f]{2}){16,256}\Z')
+      - zabbix_agent_psk_identity is regex('\A[^\s#]([^\r\n]{0,126}[^\s])?\Z')
+    fail_msg: >-
+      Set both zabbix_agent_psk (32 to 512 hexadecimal digits, an even number) and
+      zabbix_agent_psk_identity (1 to 128 characters), or neither.
+    quiet: true
+  when: zabbix_agent_psk | length > 0 or zabbix_agent_psk_identity | length > 0
+
+- name: Check the firewall sources
+  ansible.builtin.assert:
+    that:
+      - zabbix_agent_firewall_sources | length > 0
+      - >-
+        zabbix_agent_firewall_sources
+        | reject('regex', __zabbix_agent_ipv4_regex)
+        | reject('regex', __zabbix_agent_ipv6_regex)
+        | length == 0
+    fail_msg: >-
+      Firewall rules need IP addresses or CIDR ranges, and /0 is refused. When zabbix_agent_server
+      holds DNS names, set zabbix_agent_firewall_sources to the matching addresses.
+    quiet: true
+  when: zabbix_agent_manage_firewall | bool

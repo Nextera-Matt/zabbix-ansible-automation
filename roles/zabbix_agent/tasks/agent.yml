@@ -1,0 +1,55 @@
+---
+- name: Install the agent with dnf
+  ansible.builtin.dnf:
+    name: zabbix-agent
+    state: "{{ zabbix_agent_package_state }}"
+  when: ansible_facts['os_family'] == 'RedHat'
+  notify: Restart zabbix-agent
+
+- name: Install the agent with apt
+  ansible.builtin.apt:
+    name: zabbix-agent
+    state: "{{ zabbix_agent_package_state }}"
+    update_cache: true
+    # A new source needs a fresh index. Otherwise an hour-old one is good enough.
+    cache_valid_time: "{{ 0 if __zabbix_agent_apt_repo is changed else 3600 }}"
+  when: ansible_facts['os_family'] == 'Debian'
+  notify: Restart zabbix-agent
+
+- name: Write the pre-shared key
+  ansible.builtin.copy:
+    content: "{{ zabbix_agent_psk }}\n"
+    dest: "{{ __zabbix_agent_psk_file }}"
+    owner: root
+    group: zabbix
+    mode: "0640"
+  no_log: true
+  when: zabbix_agent_psk | length > 0
+  notify: Restart zabbix-agent
+
+- name: Create the directory for local configuration
+  ansible.builtin.file:
+    path: /etc/zabbix/zabbix_agentd.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write the agent configuration
+  ansible.builtin.template:
+    src: zabbix_agentd.conf.j2
+    dest: /etc/zabbix/zabbix_agentd.conf
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true
+  notify: Restart zabbix-agent
+
+- name: Enable and start the agent
+  ansible.builtin.systemd_service:
+    name: zabbix-agent
+    enabled: true
+    state: started
+
+- name: Apply configuration changes now
+  ansible.builtin.meta: flush_handlers

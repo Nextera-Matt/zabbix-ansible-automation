@@ -1,0 +1,50 @@
+---
+# Both probes only read state. A missing command counts as "not active".
+- name: Ask firewalld whether it is running
+  ansible.builtin.command:
+    cmd: firewall-cmd --state
+  register: __zabbix_agent_firewalld_probe
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Ask ufw whether it is active
+  ansible.builtin.command:
+    cmd: ufw status
+  environment:
+    LC_ALL: C
+  register: __zabbix_agent_ufw_probe
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Allow the Zabbix addresses in firewalld
+  ansible.posix.firewalld:
+    rich_rule: >-
+      rule family="{{ 'ipv6' if ':' in item else 'ipv4' }}" source address="{{ item }}"
+      port port="{{ zabbix_agent_listen_port }}" protocol="tcp" accept
+    zone: "{{ zabbix_agent_firewalld_zone | default(omit, true) }}"
+    permanent: true
+    immediate: true
+    state: enabled
+  loop: "{{ zabbix_agent_firewall_sources }}"
+  when: __zabbix_agent_firewall == 'firewalld'
+
+- name: Allow the Zabbix addresses in ufw
+  community.general.ufw:
+    rule: allow
+    direction: in
+    proto: tcp
+    from_ip: "{{ item }}"
+    to_port: "{{ zabbix_agent_listen_port | string }}"
+    comment: Zabbix agent
+  loop: "{{ zabbix_agent_firewall_sources }}"
+  when: __zabbix_agent_firewall == 'ufw'
+
+- name: Say what to open by hand
+  ansible.builtin.debug:
+    msg: >-
+      No firewall rule was added: this role needs exactly one of firewalld or ufw to be active.
+      If anything else filters traffic to this host (iptables, nftables, a cloud security group),
+      allow TCP port {{ zabbix_agent_listen_port }} from {{ zabbix_agent_firewall_sources | join(', ') }}.
+  when: __zabbix_agent_firewall == 'none'

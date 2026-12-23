@@ -1,0 +1,15 @@
+---
+- name: Add the Zabbix dnf repository
+  ansible.builtin.yum_repository:
+    # Same file and section as the official zabbix-release package, so the two never duplicate.
+    name: zabbix
+    file: zabbix
+    description: Zabbix Official Repository - $basearch
+    baseurl: "{{ __zabbix_agent_yum_baseurl }}"
+    gpgcheck: true
+    gpgkey: https://repo.zabbix.com/RPM-GPG-KEY-ZABBIX-B5333005
+    enabled: true
+    # The default priority is 99. A lower number wins, so EPEL cannot replace these packages.
+    priority: "90"
+    includepkgs: zabbix*
+    mode: "0644"

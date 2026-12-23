@@ -1,0 +1,14 @@
+---
+- name: Require a supported distribution, architecture and systemd
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['distribution'] in __zabbix_agent_supported
+      - >-
+        ansible_facts['distribution_major_version']
+        in __zabbix_agent_supported[ansible_facts['distribution']] | default([])
+      - ansible_facts['architecture'] in ['x86_64', 'aarch64']
+      - ansible_facts['service_mgr'] == 'systemd'
+    fail_msg: >-
+      {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}
+      ({{ ansible_facts['architecture'] }}, {{ ansible_facts['service_mgr'] }}) is not supported by this role.
+    quiet: true

@@ -1,0 +1,39 @@
+---
+- name: Look for a Zabbix source that this role did not create
+  ansible.builtin.find:
+    paths: /etc/apt/sources.list.d
+    patterns: ["*.list", "*.sources"]
+    excludes: [zabbix.sources]
+    contains: '^[^#]*repo\.zabbix\.com/zabbix/'
+  register: __zabbix_agent_other_sources
+
+- name: Stop if apt would see the repository twice
+  ansible.builtin.assert:
+    that: __zabbix_agent_other_sources.files | length == 0
+    fail_msg: >-
+      The Zabbix repository is already configured in
+      {{ __zabbix_agent_other_sources.files | map(attribute='path') | join(', ') }}.
+      Two definitions with different keys break apt. Remove that file, or set
+      zabbix_agent_manage_repo to false to keep using it.
+    quiet: true
+
+- name: Install the library that deb822_repository needs
+  ansible.builtin.apt:
+    name: python3-debian
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  # A dry run does not refresh the package index, so on a new host the package may look missing.
+  when: not ansible_check_mode
+
+- name: Add the Zabbix apt repository
+  ansible.builtin.deb822_repository:
+    name: zabbix
+    types: [deb]
+    uris: ["{{ __zabbix_agent_apt_uri }}"]
+    suites: ["{{ ansible_facts['distribution_release'] }}"]
+    components: [main]
+    architectures: ["{{ __zabbix_agent_apt_arch }}"]
+    signed_by: https://repo.zabbix.com/zabbix-official-repo.key
+  register: __zabbix_agent_apt_repo
+  when: not ansible_check_mode or 'python3-debian' in ansible_facts['packages']

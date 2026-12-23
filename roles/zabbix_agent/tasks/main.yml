@@ -1,0 +1,29 @@
+---
+- name: Validate variables
+  ansible.builtin.include_tasks: validate.yml
+
+- name: Check the operating system
+  ansible.builtin.include_tasks: supported_os.yml
+
+- name: Check what is already installed
+  ansible.builtin.include_tasks: preflight.yml
+
+- name: Configure the Zabbix repository
+  ansible.builtin.include_tasks: "repo_{{ ansible_facts['os_family'] | lower }}.yml"
+  when: zabbix_agent_manage_repo | bool
+
+# A dry run on a new host has no package, user or unit for the later tasks to inspect.
+- name: Explain where the dry run stops
+  ansible.builtin.debug:
+    msg: >-
+      The agent is not installed yet, so this dry run cannot preview the package,
+      its configuration or its service.
+  when: ansible_check_mode and not __zabbix_agent_installed
+
+- name: Install and configure the agent
+  ansible.builtin.include_tasks: agent.yml
+  when: not ansible_check_mode or __zabbix_agent_installed
+
+- name: Allow Zabbix through the firewall
+  ansible.builtin.include_tasks: firewall.yml
+  when: zabbix_agent_manage_firewall | bool

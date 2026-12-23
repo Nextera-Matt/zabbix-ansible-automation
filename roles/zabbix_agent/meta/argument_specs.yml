@@ -1,0 +1,54 @@
+---
+argument_specs:
+  main:
+    short_description: Install and configure the Zabbix agent
+    options:
+      zabbix_agent_version:
+        type: str
+        choices: ["7.0", "8.0"]
+        description: Zabbix release series to install.
+      zabbix_agent_package_state:
+        type: str
+        choices: [present, latest]
+        description: Whether to upgrade an agent that is already installed.
+      zabbix_agent_manage_repo:
+        type: bool
+        description: Whether to configure the official Zabbix package repository.
+      zabbix_agent_server:
+        type: list
+        elements: str
+        required: true
+        description: Zabbix servers or proxies allowed to query the agent.
+      zabbix_agent_server_active:
+        type: list
+        elements: str
+        description: Zabbix servers or proxies that receive active checks.
+      zabbix_agent_hostname:
+        type: str
+        description: Agent host name. Must match the host in Zabbix.
+      zabbix_agent_listen_port:
+        type: int
+        description: TCP port the agent listens on.
+      zabbix_agent_psk_identity:
+        type: str
+        description: Name of the pre-shared key.
+      zabbix_agent_psk:
+        type: str
+        no_log: true
+        description: Pre-shared key as hexadecimal digits.
+      zabbix_agent_manage_firewall:
+        type: bool
+        description: Whether to add a firewall rule.
+      zabbix_agent_firewall_sources:
+        type: list
+        elements: str
+        description: IP addresses or CIDR ranges allowed to reach the agent port.
+      zabbix_agent_firewalld_zone:
+        type: str
+        description: The firewalld zone for the rule. Empty means the default zone.
+  uninstall:
+    short_description: Remove the Zabbix agent package
+    options:
+      zabbix_agent_uninstall_confirm:
+        type: bool
+        description: Must be true, except in check mode.
