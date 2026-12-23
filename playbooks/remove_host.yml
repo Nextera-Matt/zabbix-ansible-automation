@@ -1,0 +1,15 @@
+---
+# Zabbix API only. Does not connect to the servers, and leaves the agent running.
+- name: Remove servers from Zabbix
+  hosts: monitored_servers
+  gather_facts: false
+  pre_tasks:
+    - name: Require --limit
+      ansible.builtin.assert:
+        that: ansible_limit is defined
+        fail_msg: Name the hosts to remove with --limit.
+        quiet: true
+      run_once: true
+  roles:
+    - role: zabbix_host
+      zabbix_host_action: remove

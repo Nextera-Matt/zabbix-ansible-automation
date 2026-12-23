@@ -1,0 +1,10 @@
+---
+# Install the agent on each server, then register the server in Zabbix.
+- name: Onboard servers to Zabbix
+  hosts: monitored_servers
+  roles:
+    - role: zabbix_agent
+      become: true
+      tags: [agent]
+    - role: zabbix_host
+      tags: [register]

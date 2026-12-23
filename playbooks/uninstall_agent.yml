@@ -1,0 +1,18 @@
+---
+# Removes the zabbix-agent package. Does not touch the host entry in Zabbix.
+- name: Uninstall the Zabbix agent
+  hosts: monitored_servers
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Require --limit
+      ansible.builtin.assert:
+        that: ansible_limit is defined
+        fail_msg: Name the hosts to uninstall from with --limit.
+        quiet: true
+      run_once: true
+
+    - name: Uninstall the agent
+      ansible.builtin.include_role:
+        name: zabbix_agent
+        tasks_from: uninstall

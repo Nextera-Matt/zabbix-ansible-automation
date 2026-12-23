@@ -1,0 +1,8 @@
+---
+# Zabbix API only. Does not connect to the servers.
+- name: Update groups, templates and macros in Zabbix
+  hosts: monitored_servers
+  gather_facts: false
+  roles:
+    - role: zabbix_host
+      zabbix_host_action: update
