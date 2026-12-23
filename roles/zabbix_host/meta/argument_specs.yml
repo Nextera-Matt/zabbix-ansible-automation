@@ -1,0 +1,76 @@
+---
+argument_specs:
+  main:
+    short_description: Register, update or remove a host through the Zabbix API
+    options:
+      zabbix_host_action:
+        type: str
+        choices: [register, update, remove]
+        description: What to do with the host in Zabbix.
+      zabbix_host_api_url:
+        type: str
+        required: true
+        description: URL of the Zabbix frontend.
+      zabbix_host_api_token:
+        type: str
+        no_log: true
+        description: Zabbix API token.
+      zabbix_host_api_validate_certs:
+        type: bool
+        description: Whether to verify the TLS certificate of the frontend.
+      zabbix_host_no_log:
+        type: bool
+        description: Whether to hide the result of API tasks.
+      zabbix_host_name:
+        type: str
+        description: Technical host name in Zabbix.
+      zabbix_host_ip:
+        type: str
+        description: Address Zabbix uses to reach the agent.
+      zabbix_host_dns:
+        type: str
+        description: DNS name of the agent. Used to connect when the IP is empty.
+      zabbix_host_port:
+        type: int
+        description: Agent port.
+      zabbix_host_proxy:
+        type: str
+        description: Name of the Zabbix proxy that monitors the host.
+      zabbix_host_psk_identity:
+        type: str
+        description: Name of the pre-shared key.
+      zabbix_host_psk:
+        type: str
+        no_log: true
+        description: Pre-shared key as hexadecimal digits.
+      zabbix_host_groups:
+        type: list
+        elements: str
+        description: Every host group the host belongs to.
+      zabbix_host_templates:
+        type: list
+        elements: str
+        description: Every template linked to the host.
+      zabbix_host_macros:
+        type: list
+        elements: dict
+        description: Every user macro set on the host.
+        options:
+          macro:
+            type: str
+            required: true
+            description: Macro name, such as {$OWNER}.
+          value:
+            type: str
+            required: true
+            description: Macro value.
+          description:
+            type: str
+            description: Macro description.
+          type:
+            type: str
+            choices: [text, secret, vault]
+            description: Macro type.
+      zabbix_host_remove_confirm:
+        type: bool
+        description: Must be true for the remove action, except in check mode.

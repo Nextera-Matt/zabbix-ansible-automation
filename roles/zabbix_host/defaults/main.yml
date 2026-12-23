@@ -1,0 +1,37 @@
+---
+# What to do with the host in Zabbix: register, update or remove.
+zabbix_host_action: register
+
+# URL of the Zabbix frontend, such as https://zabbix.example.com or https://example.com/zabbix. Required.
+zabbix_host_api_url: ""
+
+# API token. Keep it in a vault or in the ZABBIX_API_TOKEN environment variable.
+zabbix_host_api_token: "{{ lookup('ansible.builtin.env', 'ZABBIX_API_TOKEN') }}"
+
+zabbix_host_api_validate_certs: true
+
+# Hides the result of API tasks. Set to false to read an API error, then set it back.
+zabbix_host_no_log: true
+
+# Technical host name in Zabbix. Must match the agent's Hostname setting.
+zabbix_host_name: "{{ zabbix_agent_hostname | default(inventory_hostname) }}"
+
+# Where Zabbix reaches the agent. Clear the IP and set a DNS name to connect by name.
+zabbix_host_ip: "{{ (ansible_facts['default_ipv4'] | default({})).get('address', '') }}"
+zabbix_host_dns: ""
+zabbix_host_port: "{{ zabbix_agent_listen_port | default(10050) }}"
+
+# Name of an existing Zabbix proxy. Empty keeps whatever Zabbix has now.
+zabbix_host_proxy: ""
+
+# Same key as the agent.
+zabbix_host_psk_identity: "{{ zabbix_agent_psk_identity | default('') }}"
+zabbix_host_psk: "{{ zabbix_agent_psk | default('') }}"
+
+# These have no default. An unset list is left alone in Zabbix, a set list replaces what is there.
+# zabbix_host_groups: [Linux servers]
+# zabbix_host_templates: [Linux by Zabbix agent]
+# zabbix_host_macros: [{macro: "{$NAME}", value: text}]
+
+# The remove action refuses to run unless this is true.
+zabbix_host_remove_confirm: false

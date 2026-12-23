@@ -1,0 +1,15 @@
+---
+- name: Require confirmation
+  ansible.builtin.assert:
+    that: zabbix_host_remove_confirm | bool
+    fail_msg: >-
+      Removing a host from Zabbix also deletes its history. To go ahead, add
+      -e zabbix_host_remove_confirm=true
+    quiet: true
+  when: not ansible_check_mode
+
+- name: Remove the host from Zabbix
+  community.zabbix.zabbix_host:
+    host_name: "{{ zabbix_host_name }}"
+    state: absent
+  no_log: "{{ zabbix_host_no_log | bool }}"

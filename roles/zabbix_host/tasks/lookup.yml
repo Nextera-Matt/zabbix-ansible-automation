@@ -1,0 +1,17 @@
+---
+- name: Look up the host in Zabbix
+  community.zabbix.zabbix_host_info:
+    host_name: "{{ zabbix_host_name }}"
+    exact_match: true
+  register: __zabbix_host_lookup
+  # The module reports an unknown host as a failure. The caller decides what that means.
+  failed_when:
+    - __zabbix_host_lookup is failed
+    - "'Host not found' not in __zabbix_host_lookup.msg | default('')"
+  no_log: "{{ zabbix_host_no_log | bool }}"
+
+- name: Remember the result
+  ansible.builtin.set_fact:
+    __zabbix_host_found: "{{ __zabbix_host_lookup.hosts | default([]) | length > 0 }}"
+    __zabbix_host_status: >-
+      {{ 'disabled' if (__zabbix_host_lookup.hosts | default([{}]) | first).status | default('0') == '1' else 'enabled' }}

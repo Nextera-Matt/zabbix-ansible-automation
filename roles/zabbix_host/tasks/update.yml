@@ -1,0 +1,19 @@
+---
+- name: Find the host to update
+  ansible.builtin.include_tasks: lookup.yml
+
+- name: Stop if the host is not in Zabbix
+  ansible.builtin.assert:
+    that: __zabbix_host_found
+    fail_msg: "{{ zabbix_host_name }} is not in Zabbix. Use the onboard playbook to add it."
+    quiet: true
+
+- name: Update groups, templates and macros
+  community.zabbix.zabbix_host:
+    host_name: "{{ zabbix_host_name }}"
+    host_groups: "{{ zabbix_host_groups | default(omit) }}"
+    link_templates: "{{ zabbix_host_templates | default(omit) }}"
+    macros: "{{ zabbix_host_macros | default(omit) }}"
+    # The module would otherwise enable a host that someone disabled on purpose.
+    status: "{{ __zabbix_host_status }}"
+  no_log: "{{ zabbix_host_no_log | bool }}"

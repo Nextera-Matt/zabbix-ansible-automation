@@ -1,0 +1,44 @@
+---
+- name: Check the registration settings
+  ansible.builtin.assert:
+    that:
+      - zabbix_host_ip | length > 0 or zabbix_host_dns | length > 0
+      - (zabbix_host_psk | length > 0) == (zabbix_host_psk_identity | length > 0)
+    fail_msg: >-
+      Set zabbix_host_ip or zabbix_host_dns, and set zabbix_host_psk and
+      zabbix_host_psk_identity together or not at all.
+    quiet: true
+
+- name: Find out whether the host exists
+  ansible.builtin.include_tasks: lookup.yml
+
+- name: Require at least one group for a new host
+  ansible.builtin.assert:
+    that: zabbix_host_groups | default([]) | length > 0
+    fail_msg: "{{ zabbix_host_name }} is not in Zabbix yet. Set zabbix_host_groups so it can be created."
+    quiet: true
+  when: not __zabbix_host_found
+
+- name: Create or update the host
+  community.zabbix.zabbix_host:
+    host_name: "{{ zabbix_host_name }}"
+    host_groups: "{{ zabbix_host_groups | default(omit) }}"
+    link_templates: "{{ zabbix_host_templates | default(omit) }}"
+    macros: "{{ zabbix_host_macros | default(omit) }}"
+    # The module would otherwise enable a host that someone disabled on purpose.
+    status: "{{ __zabbix_host_status }}"
+    monitored_by: "{{ 'proxy' if zabbix_host_proxy | length > 0 else omit }}"
+    proxy: "{{ zabbix_host_proxy | default(omit, true) }}"
+    interfaces:
+      - type: agent
+        main: 1
+        useip: "{{ 1 if zabbix_host_ip | length > 0 else 0 }}"
+        ip: "{{ zabbix_host_ip }}"
+        dns: "{{ zabbix_host_dns }}"
+        port: "{{ zabbix_host_port | string }}"
+    # 1 is unencrypted, 2 is PSK.
+    tls_connect: "{{ 2 if zabbix_host_psk | length > 0 else 1 }}"
+    tls_accept: "{{ 2 if zabbix_host_psk | length > 0 else 1 }}"
+    tls_psk_identity: "{{ zabbix_host_psk_identity | default(omit, true) }}"
+    tls_psk: "{{ zabbix_host_psk | default(omit, true) }}"
+  no_log: "{{ zabbix_host_no_log | bool }}"

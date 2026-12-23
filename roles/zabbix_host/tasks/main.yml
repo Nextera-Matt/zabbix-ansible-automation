@@ -1,0 +1,27 @@
+---
+- name: Check the API settings
+  ansible.builtin.assert:
+    that:
+      - zabbix_host_api_url is regex('\Ahttps://[^\s/?#@]+(/[^\s?#]*)?\Z')
+      - zabbix_host_api_token | length > 0
+      - zabbix_host_name is regex('\A[0-9A-Za-z._ -]{1,128}\Z')
+    fail_msg: >-
+      Set zabbix_host_api_url to an https:// URL, and give an API token in zabbix_host_api_token
+      or the ZABBIX_API_TOKEN environment variable. zabbix_host_name may hold only letters,
+      digits, spaces, dots, dashes and underscores.
+    quiet: true
+
+- name: Talk to the Zabbix API
+  ansible.builtin.include_tasks: "{{ zabbix_host_action }}.yml"
+  vars:
+    # These tasks run on the control node and connect to the Zabbix frontend, not to the monitored host.
+    ansible_connection: ansible.netcommon.httpapi
+    ansible_network_os: community.zabbix.zabbix
+    ansible_host: "{{ zabbix_host_api_url | urlsplit('hostname') }}"
+    ansible_httpapi_port: "{{ zabbix_host_api_url | urlsplit('port') or 443 }}"
+    ansible_httpapi_use_ssl: true
+    ansible_httpapi_validate_certs: "{{ zabbix_host_api_validate_certs | bool }}"
+    ansible_zabbix_url_path: "{{ zabbix_host_api_url | urlsplit('path') | regex_replace('^/+|/+$', '') }}"
+    ansible_zabbix_auth_key: "{{ zabbix_host_api_token }}"
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    ansible_become: false
